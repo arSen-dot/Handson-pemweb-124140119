@@ -90,3 +90,12 @@ def ubah(kode: str, body: MatkulIn):
             data[i] = {"id": m["id"], **body.model_dump()}
             return data[i]
     raise HTTPException(404, "Matkul tidak ditemukan")
+
+
+@app.delete("/matkul/{kode}", status_code=204)
+def hapus(kode: str):
+    for i, m in enumerate(data):
+        if m["kode"] == kode:
+            del data[i]
+            return
+    raise HTTPException(404, "Matkul tidak ditemukan")
