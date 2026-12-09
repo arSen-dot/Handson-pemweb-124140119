@@ -1,46 +1,73 @@
+"""API KRS — Tugas Praktikum Minggu 11 (Pertemuan 11)
+Mata kuliah IF25-22014 Pengembangan Aplikasi Web, Teknik Informatika ITERA.
+Nama : Reksa Ariel Saputra
+NIM  : 124140119
+
+Mengikuti "Kode gabungan: satu main.py untuk seluruh pertemuan"
+(Materi FastAPI Pertemuan 11, hlm. 10-11), dengan penyesuaian:
+- batas bawaan GET /matkul = 5 + A, A = digit terakhir NIM (9) -> 14
+  (TODO Bagian 2: "batas bawaan 5 + A, A = digit terakhir NIM, 0 menjadi 5").
+- Tambahan endpoint GET /matkul/cari (ditulis SEBELUM /matkul/{kode},
+  karena FastAPI mencocokkan route sesuai urutan penulisan) dan
+  GET /halo/{nama} (TODO Bagian 2).
+- Data awal sama persis dengan starter dosen (4 matkul), hanya ditambah `id`
+  1-4 karena MatkulOut butuh id. Data masih di list Python;
+  PostgreSQL baru masuk Pertemuan 12.
+"""
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="API KRS")
 
-DATA: list[dict] = [
-    {"kode": "IF25-22014", "nama": "Pengembangan Aplikasi Web", "sks": 3},
-    {"kode": "IF25-22017", "nama": "Pengembangan Aplikasi Mobile", "sks": 3},
-    {"kode": "IF25-21012", "nama": "Basis Data", "sks": 3},
-    {"kode": "IF25-21099", "nama": "Kerja Praktik", "sks": 2},
+# Data awal (seed). "data" adalah list kerja yang diubah CRUD;
+# "data_awal" dipakai test untuk mengembalikan keadaan semula.
+data_awal = [
+    {"id": 1, "kode": "IF25-22014", "nama": "Pengembangan Aplikasi Web", "sks": 3},
+    {"id": 2, "kode": "IF25-22017", "nama": "Pengembangan Aplikasi Mobile", "sks": 3},
+    {"id": 3, "kode": "IF25-21012", "nama": "Basis Data", "sks": 3},
+    {"id": 4, "kode": "IF25-21099", "nama": "Kerja Praktik", "sks": 2},
 ]
+data = [dict(m) for m in data_awal]
+
+
+class MatkulIn(BaseModel):
+    kode: str = Field(pattern=r"^IF\d{2}-\d{5}$")
+    nama: str = Field(min_length=3)
+    sks: int = Field(ge=1, le=6)
+
+
+class MatkulOut(MatkulIn):
+    id: int
+
 
 @app.get("/")
 def beranda():
     return {"pesan": "API KRS berjalan"}
 
-# Bagian 2.1 (TODO 1): GET /matkul dengan query sks (opsional) dan batas.
-# Batas bawaan = 5 + A, A = digit terakhir NIM (9) -> 14.
-@app.get("/matkul")
+
+@app.get("/matkul", response_model=list[MatkulOut])
 def daftar(sks: int | None = None, batas: int = 14):
-    hasil = [m for m in DATA if sks is None or m["sks"] == sks]
+    hasil = [m for m in data if sks is None or m["sks"] == sks]
     return hasil[:batas]
+
 
 # PENTING: path tetap ditulis SEBELUM path berparameter /matkul/{kode}.
 # Kalau dibalik, "cari" ditangkap sebagai kode oleh endpoint detail -> 404.
-@app.get("/matkul/cari")
+@app.get("/matkul/cari", response_model=list[MatkulOut])
 def cari(q: str = ""):
     kata = q.lower()
-    return [m for m in DATA if kata in m["nama"].lower()]
+    return [m for m in data if kata in m["nama"].lower()]
 
-# Bagian 2.2 (TODO 2): GET /matkul/{kode}, 404 bila kode tidak ada.
-@app.get("/matkul/{kode}")
+
+@app.get("/matkul/{kode}", response_model=MatkulOut)
 def detail(kode: str):
-    for m in DATA:
+    for m in data:
         if m["kode"] == kode:
             return m
     raise HTTPException(404, "Matkul tidak ditemukan")
 
-# Bagian 2.4: GET /halo/{nama}.
+
 @app.get("/halo/{nama}")
 def halo(nama: str):
     return {"pesan": f"Halo, {nama}!"}
-
-# TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
-# TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
-# TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
