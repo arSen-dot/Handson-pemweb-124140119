@@ -81,3 +81,12 @@ def tambah(body: MatkulIn):
             **body.model_dump()}
     data.append(baru)
     return baru
+
+
+@app.put("/matkul/{kode}", response_model=MatkulOut)
+def ubah(kode: str, body: MatkulIn):
+    for i, m in enumerate(data):
+        if m["kode"] == kode:
+            data[i] = {"id": m["id"], **body.model_dump()}
+            return data[i]
+    raise HTTPException(404, "Matkul tidak ditemukan")
