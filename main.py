@@ -16,9 +16,16 @@ Mengikuti "Kode gabungan: satu main.py untuk seluruh pertemuan"
 """
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="API KRS")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Data awal (seed). "data" adalah list kerja yang diubah CRUD;
 # "data_awal" dipakai test untuk mengembalikan keadaan semula.
