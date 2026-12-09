@@ -21,6 +21,13 @@ def daftar(sks: int | None = None, batas: int = 14):
     hasil = [m for m in DATA if sks is None or m["sks"] == sks]
     return hasil[:batas]
 
+# PENTING: path tetap ditulis SEBELUM path berparameter /matkul/{kode}.
+# Kalau dibalik, "cari" ditangkap sebagai kode oleh endpoint detail -> 404.
+@app.get("/matkul/cari")
+def cari(q: str = ""):
+    kata = q.lower()
+    return [m for m in DATA if kata in m["nama"].lower()]
+
 # Bagian 2.2 (TODO 2): GET /matkul/{kode}, 404 bila kode tidak ada.
 @app.get("/matkul/{kode}")
 def detail(kode: str):
@@ -28,6 +35,11 @@ def detail(kode: str):
         if m["kode"] == kode:
             return m
     raise HTTPException(404, "Matkul tidak ditemukan")
+
+# Bagian 2.4: GET /halo/{nama}.
+@app.get("/halo/{nama}")
+def halo(nama: str):
+    return {"pesan": f"Halo, {nama}!"}
 
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
