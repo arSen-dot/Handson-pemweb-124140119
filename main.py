@@ -71,3 +71,13 @@ def detail(kode: str):
 @app.get("/halo/{nama}")
 def halo(nama: str):
     return {"pesan": f"Halo, {nama}!"}
+
+
+@app.post("/matkul", response_model=MatkulOut, status_code=201)
+def tambah(body: MatkulIn):
+    if any(m["kode"] == body.kode for m in data):
+        raise HTTPException(409, "Kode sudah ada")
+    baru = {"id": max([m["id"] for m in data], default=0) + 1,
+            **body.model_dump()}
+    data.append(baru)
+    return baru
